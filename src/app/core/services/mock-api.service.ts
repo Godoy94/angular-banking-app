@@ -157,7 +157,8 @@ export class MockApiService {
   }
 
   private respond(result: { status: number; body: unknown }): Observable<HttpEvent<unknown>> {
-    return this.delayed(() => of(new HttpResponse({ status: result.status, body: result.body })));
+    // clona o corpo: um back-end real nunca devolve referências ao estado interno
+    return this.delayed(() => of(new HttpResponse({ status: result.status, body: structuredClone(result.body) })));
   }
 
   private delayed<T>(factory: () => Observable<T>): Observable<T> {
