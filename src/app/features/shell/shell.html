@@ -1,0 +1,46 @@
+<div class="shell">
+  <aside class="sidebar">
+    <a routerLink="/inicio" class="sidebar__brand" aria-label="NovaBank - início">
+      <span class="sidebar__logo" aria-hidden="true">N</span>
+      <span>NovaBank</span>
+    </a>
+    <nav class="sidebar__nav" aria-label="Navegação principal">
+      @for (link of links; track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active">
+          <span aria-hidden="true">{{ link.icon }}</span>
+          <span>{{ link.label }}</span>
+        </a>
+      }
+    </nav>
+    <div class="sidebar__user">
+      <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+      <div>
+        <div class="sidebar__name">{{ auth.user()?.name }}</div>
+        <div class="muted sidebar__email">{{ auth.user()?.email }}</div>
+      </div>
+    </div>
+    <button type="button" class="btn btn--ghost btn--small sidebar__logout" (click)="logout()">Sair</button>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <div>
+        <p class="muted">Olá,</p>
+        <p class="topbar__name">{{ firstName() }} 👋</p>
+      </div>
+      <button type="button" class="btn btn--ghost btn--small topbar__logout" (click)="logout()">Sair</button>
+    </header>
+    <main class="main" id="conteudo">
+      <router-outlet />
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Navegação principal (mobile)">
+    @for (link of links; track link.path) {
+      <a [routerLink]="link.path" routerLinkActive="active">
+        <span aria-hidden="true">{{ link.icon }}</span>
+        <span>{{ link.label }}</span>
+      </a>
+    }
+  </nav>
+</div>

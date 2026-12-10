@@ -1,0 +1,188 @@
+<div class="page">
+  <div>
+    <h1 class="page__title">Pix</h1>
+    <p class="page__subtitle">Envie dinheiro na hora, a qualquer dia e horário.</p>
+  </div>
+
+  <ol class="stepper" aria-label="Etapas do Pix">
+    @for (s of steps; track s.id; let i = $index) {
+      <li
+        [class.stepper__item--done]="stepIndex(step()) > i"
+        [class.stepper__item--current]="step() === s.id"
+        [attr.aria-current]="step() === s.id ? 'step' : null"
+        class="stepper__item"
+      >
+        <span class="stepper__dot">{{ i + 1 }}</span>
+        <span>{{ s.label }}</span>
+      </li>
+    }
+  </ol>
+
+  @if (errorMessage(); as message) {
+    <div class="alert alert--error" role="alert">{{ message }}</div>
+  }
+
+  @switch (step()) {
+    @case ('form') {
+      <form class="card form pix-form" [formGroup]="form" (ngSubmit)="continue()" novalidate aria-label="Dados do Pix">
+        <p class="muted">
+          Saldo disponível: <strong>{{ store.balance() | brl: store.balanceVisible() }}</strong>
+        </p>
+
+        <fieldset class="field pix-form__fieldset">
+          <legend class="field__label">Tipo de chave</legend>
+          <div class="segmented">
+            @for (type of keyTypes; track type.value) {
+              <label>
+                <input type="radio" [value]="type.value" formControlName="keyType" />{{ type.label }}
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="pix-key">Chave Pix ({{ keyTypeInfo().label }})</label>
+          <input
+            id="pix-key"
+            type="text"
+            formControlName="key"
+            autocomplete="off"
+            [placeholder]="keyTypeInfo().placeholder"
+            [attr.aria-invalid]="keyError() ? true : null"
+            [attr.aria-describedby]="keyError() ? 'pix-key-error' : null"
+          />
+          @if (keyError(); as message) {
+            <span id="pix-key-error" class="field__error" role="alert">{{ message }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="pix-amount">Valor</label>
+          <div class="input-prefix">
+            <span aria-hidden="true">R$</span>
+            <input
+              id="pix-amount"
+              type="number"
+              inputmode="decimal"
+              step="0.01"
+              min="0"
+              formControlName="amount"
+              placeholder="0,00"
+              [attr.aria-invalid]="amountError() ? true : null"
+              [attr.aria-describedby]="amountError() ? 'pix-amount-error' : null"
+            />
+          </div>
+          @if (amountError(); as message) {
+            <span id="pix-amount-error" class="field__error" role="alert">{{ message }}</span>
+          } @else {
+            <span class="field__hint">Limite de {{ limit | brl }} por transação.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="pix-description">Mensagem (opcional)</label>
+          <input id="pix-description" type="text" formControlName="description" maxlength="140" placeholder="Ex.: Divisão do jantar" />
+        </div>
+
+        <button type="submit" class="btn" [disabled]="loading()">
+          {{ loading() ? 'Consultando…' : 'Continuar' }}
+        </button>
+      </form>
+    }
+
+    @case ('confirm') {
+      @if (request(); as req) {
+        @if (recipient(); as to) {
+          <section class="card pix-summary" aria-labelledby="confirm-title">
+            <h2 id="confirm-title" class="card__title">Confirme os dados do Pix</h2>
+            <p class="pix-summary__amount">{{ req.amount | brl }}</p>
+            <dl class="pix-dl">
+              <div>
+                <dt>Para</dt>
+                <dd>{{ to.name }}</dd>
+              </div>
+              <div>
+                <dt>CPF</dt>
+                <dd>{{ to.document }}</dd>
+              </div>
+              <div>
+                <dt>Instituição</dt>
+                <dd>{{ to.bank }}</dd>
+              </div>
+              <div>
+                <dt>Chave</dt>
+                <dd>{{ req.key | pixKey: req.keyType }}</dd>
+              </div>
+              @if (req.description) {
+                <div>
+                  <dt>Mensagem</dt>
+                  <dd>{{ req.description }}</dd>
+                </div>
+              }
+              <div>
+                <dt>Quando</dt>
+                <dd>Agora</dd>
+              </div>
+              <div>
+                <dt>Tarifa</dt>
+                <dd>Grátis</dd>
+              </div>
+            </dl>
+            <div class="pix-summary__actions">
+              <button type="button" class="btn btn--ghost" (click)="back()" [disabled]="loading()">Voltar e editar</button>
+              <button type="button" class="btn" (click)="confirm()" [disabled]="loading()">
+                {{ loading() ? 'Enviando…' : 'Confirmar Pix' }}
+              </button>
+            </div>
+          </section>
+        }
+      }
+    }
+
+    @case ('receipt') {
+      @if (receipt(); as r) {
+        <section class="card pix-summary pix-receipt" aria-labelledby="receipt-title">
+          <div class="pix-receipt__check" aria-hidden="true">✓</div>
+          <h2 id="receipt-title" class="card__title">Pix enviado com sucesso!</h2>
+          <p class="pix-summary__amount">{{ r.amount | brl }}</p>
+          <dl class="pix-dl">
+            <div>
+              <dt>Data e hora</dt>
+              <dd>{{ r.date | date: "dd/MM/yyyy 'às' HH:mm:ss" }}</dd>
+            </div>
+            <div>
+              <dt>Para</dt>
+              <dd>{{ r.recipient.name }} · {{ r.recipient.document }}</dd>
+            </div>
+            <div>
+              <dt>Instituição</dt>
+              <dd>{{ r.recipient.bank }}</dd>
+            </div>
+            <div>
+              <dt>Chave</dt>
+              <dd>{{ r.key | pixKey: r.keyType }}</dd>
+            </div>
+            <div>
+              <dt>De</dt>
+              <dd>{{ r.payerName }} · {{ r.payerAccount }}</dd>
+            </div>
+            @if (r.description) {
+              <div>
+                <dt>Mensagem</dt>
+                <dd>{{ r.description }}</dd>
+              </div>
+            }
+            <div>
+              <dt>ID da transação</dt>
+              <dd class="pix-dl__mono">{{ r.endToEndId }}</dd>
+            </div>
+          </dl>
+          <div class="pix-summary__actions">
+            <a routerLink="/extrato" class="btn btn--ghost">Ver extrato</a>
+            <button type="button" class="btn" (click)="newTransfer()">Fazer outro Pix</button>
+          </div>
+        </section>
+      }
+    }
+  }
+</div>

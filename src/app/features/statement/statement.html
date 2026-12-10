@@ -1,0 +1,97 @@
+<div class="page">
+  <div>
+    <h1 class="page__title">Extrato</h1>
+    <p class="page__subtitle">Consulte suas movimentações por período e tipo.</p>
+  </div>
+
+  <form class="card filters" [formGroup]="form" aria-label="Filtros do extrato">
+    <div class="field">
+      <label for="period">Período</label>
+      <select id="period" formControlName="period">
+        @for (period of periods; track period.value) {
+          <option [value]="period.value">{{ period.label }}</option>
+        }
+      </select>
+    </div>
+
+    @if (isCustom()) {
+      <div class="field">
+        <label for="from">De</label>
+        <input id="from" type="date" formControlName="from" [max]="today" />
+      </div>
+      <div class="field">
+        <label for="to">Até</label>
+        <input id="to" type="date" formControlName="to" [max]="today" />
+      </div>
+    }
+
+    <fieldset class="field filters__type">
+      <legend class="field__label">Tipo</legend>
+      <div class="segmented">
+        <label><input type="radio" value="all" formControlName="type" />Todas</label>
+        <label><input type="radio" value="credit" formControlName="type" />Entradas</label>
+        <label><input type="radio" value="debit" formControlName="type" />Saídas</label>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="category">Categoria</label>
+      <select id="category" formControlName="category">
+        <option value="all">Todas</option>
+        @for (category of categories; track category.value) {
+          <option [value]="category.value">{{ category.label }}</option>
+        }
+      </select>
+    </div>
+
+    <button type="button" class="btn btn--ghost filters__clear" (click)="clear()">Limpar filtros</button>
+  </form>
+
+  @if (invalidRange()) {
+    <div class="alert alert--error" role="alert">A data inicial não pode ser posterior à data final.</div>
+  }
+
+  <section class="summary" aria-label="Resumo do período">
+    <div class="card summary__item">
+      <span class="muted">Entradas</span>
+      <strong class="amount amount--credit" data-testid="income">{{ summary().income | brl }}</strong>
+    </div>
+    <div class="card summary__item">
+      <span class="muted">Saídas</span>
+      <strong class="amount" data-testid="expenses">{{ summary().expenses | brl }}</strong>
+    </div>
+    <div class="card summary__item">
+      <span class="muted">Resultado</span>
+      <strong class="amount" [class.amount--credit]="summary().net >= 0" data-testid="net">{{ summary().net | brl }}</strong>
+    </div>
+  </section>
+
+  @if (!store.loaded() && !store.error()) {
+    <div class="skeleton" style="height: 260px" role="status" aria-label="Carregando extrato"></div>
+  } @else if (store.error(); as message) {
+    <div class="alert alert--error" role="alert">
+      {{ message }}
+      <button type="button" class="btn btn--small" (click)="store.load()">Tentar novamente</button>
+    </div>
+  } @else {
+    <p class="muted" aria-live="polite" data-testid="count">
+      {{ summary().count }} {{ summary().count === 1 ? 'movimentação' : 'movimentações' }}
+    </p>
+
+    @for (group of groups(); track group.day) {
+      <section class="card day" [attr.aria-label]="'Movimentações de ' + group.day">
+        <h2 class="day__title">{{ day(group.day) | date: "EEEE, d 'de' MMMM" }}</h2>
+        <app-transaction-list [transactions]="group.transactions" [showDate]="false" />
+      </section>
+    } @empty {
+      <div class="card empty">
+        <p><strong>Nenhuma movimentação encontrada</strong></p>
+        <p class="muted">Tente ampliar o período ou limpar os filtros.</p>
+      </div>
+    }
+
+    @if (hasMore()) {
+      <button type="button" class="btn btn--ghost" (click)="showMore()">Mostrar mais</button>
+    }
+  }
+</div>

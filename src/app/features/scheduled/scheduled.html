@@ -1,0 +1,132 @@
+<div class="page">
+  <div class="head">
+    <div>
+      <h1 class="page__title">Pagamentos agendados</h1>
+      <p class="page__subtitle">Programe contas e boletos para não perder nenhum vencimento.</p>
+    </div>
+    <button type="button" class="btn" (click)="toggleForm()" [attr.aria-expanded]="showForm()" aria-controls="schedule-form">
+      {{ showForm() ? 'Fechar' : '+ Agendar pagamento' }}
+    </button>
+  </div>
+
+  @if (message(); as msg) {
+    <div class="alert" [class.alert--success]="msg.kind === 'success'" [class.alert--error]="msg.kind === 'error'" [attr.role]="msg.kind === 'error' ? 'alert' : 'status'">
+      {{ msg.text }}
+    </div>
+  }
+
+  @if (showForm()) {
+    <form id="schedule-form" class="card form schedule-form" [formGroup]="form" (ngSubmit)="submit()" novalidate aria-label="Novo agendamento">
+      <h2 class="card__title">Novo agendamento</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="sch-description">Descrição</label>
+          <input id="sch-description" type="text" formControlName="description" placeholder="Ex.: Aluguel" maxlength="60" />
+          @if (form.controls.description.touched && form.controls.description.invalid) {
+            <span class="field__error" role="alert">Informe uma descrição.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="sch-beneficiary">Beneficiário</label>
+          <input id="sch-beneficiary" type="text" formControlName="beneficiary" placeholder="Ex.: Imobiliária Central" maxlength="80" />
+          @if (form.controls.beneficiary.touched && form.controls.beneficiary.invalid) {
+            <span class="field__error" role="alert">Informe o beneficiário.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="sch-amount">Valor</label>
+          <div class="input-prefix">
+            <span aria-hidden="true">R$</span>
+            <input id="sch-amount" type="number" step="0.01" min="0" formControlName="amount" placeholder="0,00" />
+          </div>
+          @if (form.controls.amount.touched && form.controls.amount.invalid) {
+            <span class="field__error" role="alert">Informe um valor maior que zero.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="sch-date">Vencimento</label>
+          <input id="sch-date" type="date" formControlName="dueDate" [min]="today" />
+          @if (form.controls.dueDate.touched && form.controls.dueDate.invalid) {
+            <span class="field__error" role="alert">
+              @if (form.controls.dueDate.hasError('pastDate')) {
+                A data não pode ser anterior a hoje.
+              } @else {
+                Informe a data de vencimento.
+              }
+            </span>
+          }
+        </div>
+      </div>
+      <div class="field">
+        <label for="sch-barcode">Código de barras (opcional)</label>
+        <input id="sch-barcode" type="text" formControlName="barcode" inputmode="numeric" placeholder="Digite os 44 a 48 números do boleto" />
+        @if (form.controls.barcode.touched && form.controls.barcode.invalid) {
+          <span class="field__error" role="alert">O código de barras deve ter entre 44 e 48 dígitos.</span>
+        }
+      </div>
+      <div class="schedule-form__actions">
+        <button type="button" class="btn btn--ghost" (click)="toggleForm()">Cancelar</button>
+        <button type="submit" class="btn" [disabled]="submitting()">{{ submitting() ? 'Agendando…' : 'Agendar' }}</button>
+      </div>
+    </form>
+  }
+
+  <section class="card" aria-labelledby="upcoming-title">
+    <div class="card__header">
+      <h2 id="upcoming-title" class="card__title">Próximos pagamentos</h2>
+      <span class="muted">
+        Total: <strong>{{ store.upcomingTotal() | brl: store.balanceVisible() }}</strong>
+      </span>
+    </div>
+    @if (!store.loaded() && !store.error()) {
+      <div class="skeleton" style="height: 180px" role="status" aria-label="Carregando agendamentos"></div>
+    } @else {
+      <ul class="tx-list" aria-label="Pagamentos agendados">
+        @for (payment of upcoming(); track payment.id) {
+          <li class="tx tx--payment">
+            <span class="tx__icon" aria-hidden="true">📅</span>
+            <div class="tx__body">
+              <div class="tx__title">{{ payment.description }}</div>
+              <div class="tx__meta">
+                {{ payment.beneficiary }} · {{ due(payment.dueDate) | date: 'dd/MM/yyyy' }} ({{ dueLabel(payment.dueDate) }})
+              </div>
+              @if (payment.barcode) {
+                <div class="tx__meta">Boleto: {{ payment.barcode }}</div>
+              }
+            </div>
+            <span class="amount">{{ payment.amount | brl: store.balanceVisible() }}</span>
+            <div class="row-actions">
+              <button type="button" class="btn btn--small" [disabled]="busyId() === payment.id" (click)="payNow(payment)" [attr.aria-label]="'Pagar agora ' + payment.description">
+                Pagar agora
+              </button>
+              <button type="button" class="btn btn--danger btn--small" [disabled]="busyId() === payment.id" (click)="cancel(payment)" [attr.aria-label]="'Cancelar ' + payment.description">
+                Cancelar
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="muted empty">Você não tem pagamentos agendados.</li>
+        }
+      </ul>
+    }
+  </section>
+
+  @if (history().length > 0) {
+    <section class="card" aria-labelledby="history-title">
+      <h2 id="history-title" class="card__title">Histórico</h2>
+      <ul class="tx-list" aria-label="Histórico de pagamentos">
+        @for (payment of history(); track payment.id) {
+          <li class="tx">
+            <span class="tx__icon" aria-hidden="true">{{ payment.status === 'paid' ? '✅' : '🚫' }}</span>
+            <div class="tx__body">
+              <div class="tx__title">{{ payment.description }}</div>
+              <div class="tx__meta">{{ payment.beneficiary }} · {{ due(payment.dueDate) | date: 'dd/MM/yyyy' }}</div>
+            </div>
+            <span class="badge" [class]="'badge ' + statusClass(payment.status)">{{ statusLabel(payment.status) }}</span>
+            <span class="amount">{{ payment.amount | brl: store.balanceVisible() }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

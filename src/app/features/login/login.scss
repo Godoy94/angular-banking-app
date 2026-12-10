@@ -1,0 +1,107 @@
+.login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+
+  &__brand {
+    background:
+      radial-gradient(600px 300px at 20% 10%, rgba(167, 139, 250, 0.35), transparent 60%),
+      linear-gradient(160deg, #1e1b4b, #4c1d95);
+    color: #fff;
+    padding: 4rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.25rem;
+
+    h1 {
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      color: rgba(255, 255, 255, 0.8);
+      max-width: 28rem;
+      font-size: 1.05rem;
+    }
+
+    ul {
+      margin: 0.5rem 0 0;
+      padding-left: 1.1rem;
+      color: rgba(255, 255, 255, 0.85);
+      display: grid;
+      gap: 0.4rem;
+    }
+  }
+
+  &__logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    font-size: 1.7rem;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  &__panel {
+    display: grid;
+    place-items: center;
+    padding: 2rem 1.25rem;
+  }
+
+  &__form {
+    width: min(420px, 100%);
+  }
+
+  &__password {
+    position: relative;
+
+    input {
+      padding-right: 5.5rem;
+    }
+  }
+
+  &__toggle {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--primary-dark);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    padding: 0.35rem 0.6rem;
+    border-radius: 8px;
+  }
+
+  &__demo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 860px) {
+  .login {
+    grid-template-columns: 1fr;
+
+    &__brand {
+      padding: 2rem 1.5rem;
+
+      h1 {
+        font-size: 1.9rem;
+      }
+
+      ul {
+        display: none;
+      }
+    }
+  }
+}

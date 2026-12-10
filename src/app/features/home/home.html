@@ -1,0 +1,110 @@
+<div class="page">
+  <div>
+    <h1 class="page__title">Resumo da conta</h1>
+    <p class="page__subtitle">Acompanhe seu saldo, seu cartão e suas últimas movimentações.</p>
+  </div>
+
+  @if (store.error(); as message) {
+    <div class="state card" role="alert">
+      <p>{{ message }}</p>
+      <button type="button" class="btn" (click)="store.load()">Tentar novamente</button>
+    </div>
+  } @else if (!store.loaded()) {
+    <div class="home-grid" role="status" aria-label="Carregando seus dados">
+      <div class="skeleton" style="height: 170px"></div>
+      <div class="skeleton" style="height: 170px"></div>
+      <div class="skeleton" style="height: 300px; grid-column: 1 / -1"></div>
+    </div>
+  } @else {
+    <div class="home-grid">
+      <section class="balance" aria-labelledby="balance-title">
+        <div class="balance__top">
+          <h2 id="balance-title">Saldo em conta</h2>
+          <button
+            type="button"
+            class="balance__toggle"
+            (click)="store.toggleBalanceVisible()"
+            [attr.aria-pressed]="!store.balanceVisible()"
+            [attr.aria-label]="store.balanceVisible() ? 'Ocultar saldo' : 'Mostrar saldo'"
+          >
+            {{ store.balanceVisible() ? '🙈 Ocultar' : '👁️ Mostrar' }}
+          </button>
+        </div>
+        <p class="balance__value" data-testid="balance">{{ store.balance() | brl: store.balanceVisible() }}</p>
+        <p class="balance__meta">
+          {{ store.account()?.type }} · Ag. {{ store.account()?.agency }} · Conta {{ store.account()?.number }}
+        </p>
+        <div class="balance__actions">
+          <a routerLink="/pix" class="btn">⚡ Fazer Pix</a>
+          <a routerLink="/agendamentos" class="btn btn--ghost balance__ghost">📅 Agendar pagamento</a>
+        </div>
+      </section>
+
+      @if (store.card(); as card) {
+        <section class="credit-card" aria-labelledby="card-title">
+          <div class="credit-card__top">
+            <h2 id="card-title">Cartão de crédito</h2>
+            <span class="credit-card__brand">{{ card.brand }}</span>
+          </div>
+          <p class="credit-card__number" aria-label="Final do cartão {{ card.last4 }}">•••• •••• •••• {{ card.last4 }}</p>
+          <dl class="credit-card__invoice">
+            <div>
+              <dt>Fatura atual</dt>
+              <dd>{{ card.invoiceAmount | brl: store.balanceVisible() }}</dd>
+            </div>
+            <div>
+              <dt>Vencimento</dt>
+              <dd>{{ cardDueDate() | date: 'dd/MM' }}</dd>
+            </div>
+          </dl>
+          <div
+            class="credit-card__bar"
+            role="progressbar"
+            aria-label="Limite utilizado"
+            [attr.aria-valuenow]="usagePercent()"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <span [style.width.%]="usagePercent()"></span>
+          </div>
+          <p class="credit-card__limit">
+            Disponível {{ store.cardAvailable() | brl: store.balanceVisible() }} de
+            {{ card.limit | brl: store.balanceVisible() }}
+          </p>
+        </section>
+      }
+
+      <section class="card home-grid__wide" aria-labelledby="recent-title">
+        <div class="card__header">
+          <h2 id="recent-title" class="card__title">Últimas movimentações</h2>
+          <a routerLink="/extrato" class="btn btn--ghost btn--small">Ver extrato completo</a>
+        </div>
+        <app-transaction-list [transactions]="store.recentTransactions()" label="Últimas movimentações" />
+      </section>
+
+      <section class="card home-grid__wide" aria-labelledby="upcoming-title">
+        <div class="card__header">
+          <div>
+            <h2 id="upcoming-title" class="card__title">Próximos pagamentos</h2>
+            <p class="muted">Total agendado: {{ store.upcomingTotal() | brl: store.balanceVisible() }}</p>
+          </div>
+          <a routerLink="/agendamentos" class="btn btn--ghost btn--small">Gerenciar</a>
+        </div>
+        <ul class="tx-list">
+          @for (payment of nextPayments(); track payment.id) {
+            <li class="tx">
+              <span class="tx__icon" aria-hidden="true">📅</span>
+              <div class="tx__body">
+                <div class="tx__title">{{ payment.description }}</div>
+                <div class="tx__meta">{{ payment.beneficiary }} · vence em {{ dueDate(payment.dueDate) | date: 'dd/MM/yyyy' }}</div>
+              </div>
+              <span class="amount">{{ payment.amount | brl: store.balanceVisible() }}</span>
+            </li>
+          } @empty {
+            <li class="muted">Nenhum pagamento agendado.</li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+</div>

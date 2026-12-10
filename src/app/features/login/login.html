@@ -1,0 +1,79 @@
+<main class="login">
+  <section class="login__brand" aria-hidden="true">
+    <div class="login__logo">N</div>
+    <h1>NovaBank</h1>
+    <p>Seu banco digital, simples e seguro. Pix, extrato e pagamentos em um só lugar.</p>
+    <ul>
+      <li>Pix instantâneo, 24h por dia</li>
+      <li>Extrato com filtros por período e tipo</li>
+      <li>Agendamento de contas e boletos</li>
+    </ul>
+  </section>
+
+  <section class="login__panel" aria-labelledby="login-title">
+    <form class="form login__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div>
+        <h2 id="login-title" class="page__title">Acesse sua conta</h2>
+        <p class="page__subtitle">Entre com seu e-mail e senha.</p>
+      </div>
+
+      @if (errorMessage(); as message) {
+        <div class="alert alert--error" role="alert">{{ message }}</div>
+      }
+
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" formControlName="email" autocomplete="username" placeholder="voce@exemplo.com" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="field__error" role="alert">
+            @if (form.controls.email.hasError('required')) {
+              Informe seu e-mail.
+            } @else {
+              Informe um e-mail válido.
+            }
+          </span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Senha</label>
+        <div class="login__password">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="Mínimo de 6 caracteres"
+          />
+          <button
+            type="button"
+            class="login__toggle"
+            (click)="showPassword.set(!showPassword())"
+            [attr.aria-pressed]="showPassword()"
+          >
+            {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
+          </button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="field__error" role="alert">
+            @if (form.controls.password.hasError('required')) {
+              Informe sua senha.
+            } @else {
+              A senha deve ter pelo menos 6 caracteres.
+            }
+          </span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn--block" [disabled]="submitting()">
+        {{ submitting() ? 'Entrando…' : 'Entrar' }}
+      </button>
+
+      <div class="alert alert--info login__demo">
+        <strong>Conta de demonstração</strong>
+        <span>{{ demoEmail }} · senha {{ demoPassword }}</span>
+        <button type="button" class="btn btn--ghost btn--small" (click)="fillDemo()">Preencher automaticamente</button>
+      </div>
+    </form>
+  </section>
+</main>

@@ -1,0 +1,36 @@
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.schedule-form {
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+  }
+}
+
+.tx--payment {
+  flex-wrap: wrap;
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.empty {
+  padding: 1.5rem 0;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .row-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
